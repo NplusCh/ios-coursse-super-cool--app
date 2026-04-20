@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metronome</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #d4a017;
+    --gold-bright: #f5c842;
+    --gold-dim: #8a6800;
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --beat1-color: #ffb700;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  /* ── Upper tap zone ── */
+  #tap-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    gap: 24px;
+  }
+
+  /* flash overlay for beat 1 */
+  #tap-zone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    background: var(--beat1-color);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.05s ease-out;
+  }
+  #tap-zone.flash1::after { opacity: 0.08; }
+
+  /* ── Beat dots ── */
+  #dots {
+    display: flex;
+    gap: 16px;
+  }
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    transition: background 0.06s, transform 0.06s;
+  }
+  .dot.active {
+    background: var(--gold-bright);
+    transform: scale(1.35);
+  }
+  .dot.active.beat1 {
+    background: var(--beat1-color);
+    transform: scale(1.6);
+  }
+
+  /* ── Big beat number ── */
+  #beat-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: min(52vw, 52vh);
+    line-height: 0.85;
+    color: var(--gold);
+    transition: color 0.06s, transform 0.06s;
+    letter-spacing: -0.02em;
+  }
+  #beat-display.beat1 {
+    color: var(--beat1-color);
+    transform: scale(1.06);
+  }
+  #beat-display.stopped {
+    color: var(--gold-dim);
+    font-size: min(30vw, 30vh);
+  }
+
+  /* ── Bottom control area ── */
+  #controls {
+    background: var(--surface);
+    border-top: 1px solid #2a2a2a;
+    padding: 20px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* BPM row */
+  #bpm-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  #bpm-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 2rem;
+    font-weight: 500;
+    color: var(--gold-bright);
+    min-width: 4ch;
+    text-align: center;
+  }
+
+  /* slider */
+  #bpm-slider {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--pct), #333 var(--pct), #333 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  #bpm-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    box-shadow: 0 0 6px rgba(212,160,23,0.6);
+    cursor: pointer;
+  }
+  #bpm-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    border: none;
+    box-shadow: 0 0 6px rgba(212,160,23,0.6);
+    cursor: pointer;
+  }
+
+  /* fine-tune + play row */
+  #action-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .adj-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--gold);
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .adj-btn:active {
+    background: rgba(212,160,23,0.15);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  #play-btn {
+    font-size: 1.1rem;
+    padding: 10px 20px;
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    border-radius: 8px;
+    margin: 0 4px;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  #play-btn.playing {
+    background: rgba(212,160,23,0.25);
+  }
+  #play-btn:active {
+    background: rgba(212,160,23,0.4);
+  }
+</style>
+</head>
+<body>
+
+<div id="tap-zone">
+  <div id="dots">
+    <div class="dot" data-beat="1"></div>
+    <div class="dot" data-beat="2"></div>
+    <div class="dot" data-beat="3"></div>
+    <div class="dot" data-beat="4"></div>
+  </div>
+  <div id="beat-display" class="stopped">·</div>
+</div>
+
+<div id="controls">
+  <input id="bpm-slider" type="range" min="20" max="240" value="120" style="--pct:43.2%">
+
+  <div id="bpm-row">
+    <span id="bpm-value">120</span>
+    <span style="color:var(--gold-dim);font-size:0.85rem;">BPM</span>
+  </div>
+
+  <div id="action-row">
+    <button class="adj-btn" data-delta="-5">−5</button>
+    <button class="adj-btn" data-delta="-1">−1</button>
+    <button id="play-btn" class="adj-btn">▶</button>
+    <button class="adj-btn" data-delta="+1">+1</button>
+    <button class="adj-btn" data-delta="+5">+5</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ── State ──
+  let bpm = 120;
+  let playing = false;
+  let currentBeat = 0; // 0-indexed
+  let scheduledTime = 0;
+  let timerID = null;
+  let audioCtx = null;
+
+  // ── DOM refs ──
+  const tapZone    = document.getElementById('tap-zone');
+  const beatDisplay = document.getElementById('beat-display');
+  const dots       = [...document.querySelectorAll('.dot')];
+  const slider     = document.getElementById('bpm-slider');
+  const bpmValue   = document.getElementById('bpm-value');
+  const playBtn    = document.getElementById('play-btn');
+
+  // ── Audio ──
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  function playClick(time, isAccent) {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isAccent ? 1050 : 700, time);
+    gain.gain.setValueAtTime(isAccent ? 0.7 : 0.45, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+
+    osc.start(time);
+    osc.stop(time + 0.1);
+  }
+
+  // ── Scheduler (lookahead approach) ──
+  const LOOKAHEAD   = 0.1;  // seconds ahead to schedule
+  const SCHEDULE_MS = 25;   // how often to call scheduler
+
+  function secondsPerBeat() { return 60 / bpm; }
+
+  function schedule() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    while (scheduledTime < now + LOOKAHEAD) {
+      const beat = currentBeat; // capture for closure
+      const t = scheduledTime;
+      const delay = Math.max(0, (t - now) * 1000);
+
+      // schedule audio
+      playClick(t, beat === 0);
+
+      // schedule visual (sync with audio)
+      setTimeout(() => {
+        if (!playing) return;
+        showBeat(beat);
+      }, delay);
+
+      currentBeat = (currentBeat + 1) % 4;
+      scheduledTime += secondsPerBeat();
+    }
+
+    timerID = setTimeout(schedule, SCHEDULE_MS);
+  }
+
+  function showBeat(beat) {
+    const num = beat + 1;
+    const isOne = beat === 0;
+
+    // beat number
+    beatDisplay.textContent = num;
+    beatDisplay.className = isOne ? 'beat1' : '';
+
+    // dots
+    dots.forEach((d, i) => {
+      d.classList.toggle('active', i === beat);
+      d.classList.toggle('beat1', i === beat && isOne);
+    });
+
+    // flash overlay
+    if (isOne) {
+      tapZone.classList.add('flash1');
+      setTimeout(() => tapZone.classList.remove('flash1'), 80);
+    }
+
+    // reset beat display classes after brief moment
+    if (!isOne) {
+      // clear beat1 class quickly (already done above)
+    }
+    setTimeout(() => {
+      if (playing) return; // keep showing if still playing
+    }, 50);
+  }
+
+  // ── Play / Stop ──
+  function start() {
+    if (playing) return;
+    playing = true;
+    playBtn.textContent = '■';
+    playBtn.classList.add('playing');
+
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+
+    currentBeat = 0;
+    scheduledTime = ctx.currentTime + 0.05;
+    schedule();
+  }
+
+  function stop() {
+    if (!playing) return;
+    playing = false;
+    clearTimeout(timerID);
+    timerID = null;
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+
+    // reset display
+    beatDisplay.textContent = '·';
+    beatDisplay.className = 'stopped';
+    dots.forEach(d => { d.classList.remove('active', 'beat1'); });
+    tapZone.classList.remove('flash1');
+  }
+
+  function toggle() {
+    playing ? stop() : start();
+  }
+
+  // ── BPM ──
+  function setBpm(v) {
+    bpm = Math.min(240, Math.max(20, v));
+    bpmValue.textContent = bpm;
+    slider.value = bpm;
+    updateSliderFill();
+  }
+
+  function updateSliderFill() {
+    const pct = ((bpm - 20) / (240 - 20) * 100).toFixed(2);
+    slider.style.setProperty('--pct', pct + '%');
+  }
+
+  // ── Events ──
+
+  // Tap zone = play/pause
+  tapZone.addEventListener('click', toggle);
+
+  // Separate play button
+  playBtn.addEventListener('click', e => {
+    e.stopPropagation(); // don't bubble to tap zone
+    toggle();
+  });
+
+  // Adjustment buttons (must NOT propagate to tap zone)
+  document.querySelectorAll('.adj-btn[data-delta]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      setBpm(bpm + parseInt(btn.dataset.delta, 10));
+    });
+  });
+
+  // Slider
+  slider.addEventListener('input', e => {
+    e.stopPropagation();
+    setBpm(parseInt(slider.value, 10));
+  });
+  slider.addEventListener('click', e => e.stopPropagation());
+
+  // Controls area — prevent any click from bubbling to tap zone
+  document.getElementById('controls').addEventListener('click', e => {
+    e.stopPropagation();
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'ArrowUp')   setBpm(bpm + 1);
+    if (e.code === 'ArrowDown') setBpm(bpm - 1);
+  });
+
+  // Init
+  updateSliderFill();
+})();
+</script>
+</body>
+</html>
