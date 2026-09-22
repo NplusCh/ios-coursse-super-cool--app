@@ -1,0 +1,26 @@
+﻿item_code,domain,label_zh,label_en,min,max
+G1,一般行為,外觀,Appearance,0,4
+G2,一般行為,非生產性行為,Non-productive behavior,0,4
+G3,一般行為,活動量,Activity level,0,4
+G4,一般行為,表情,Expression,0,4
+G5,一般行為,責任感,Responsibility,0,4
+G6,一般行為,準時,Punctuality,0,4
+G7,一般行為,現實導向,Reality orientation,0,4
+I1,人際行為,獨立性,Independence,0,4
+I2,人際行為,合作度,Cooperation,0,4
+I3,人際行為,自我主張,Self-assertion,0,4
+I4,人際行為,社交性,Sociability,0,4
+I5,人際行為,尋求注意行為,Attention-getting behavior,0,4
+I6,人際行為,他人的負向反應,Negative response from others,0,4
+T1,任務行為,投入程度,Engagement,0,4
+T2,任務行為,專注力,Concentration,0,4
+T3,任務行為,動作協調,Coordination,0,4
+T4,任務行為,遵循指示,Follow directions,0,4
+T5,任務行為,活動整潔度,Activity neatness,0,4
+T6,任務行為,細節注意,Attention to detail,0,4
+T7,任務行為,問題解決,Problem solving,0,4
+T8,任務行為,任務複雜度與組織,Complexity and organization of task,0,4
+T9,任務行為,初始學習,Initial learning,0,4
+T10,任務行為,對活動的興趣,Interest in activity,0,4
+T11,任務行為,對成果的興趣,Interest in accomplishment,0,4
+T12,任務行為,挫折忍受度,Frustration tolerance,0,4

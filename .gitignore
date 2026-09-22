@@ -1,0 +1,14 @@
+# 真實個案資料一律不進版控
+/data/
+*.local.csv
+*.local.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 編輯器 / 系統
+.DS_Store
+.vscode/
+.idea/

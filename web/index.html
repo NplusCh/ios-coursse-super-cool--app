@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個案管理工具</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <h1>個案管理工具</h1>
+    <span class="muted" id="dataDir">本機資料 · 未上傳雲端</span>
+  </div>
+  <div class="topbar-right">
+    <label class="switch">
+      <input type="checkbox" id="toggleAdmin">
+      <span>顯示行政欄位</span>
+    </label>
+    <button class="btn ghost" id="themeBtn" title="切換深淺色">◐</button>
+    <span class="save-hint" id="saveHint" aria-live="polite"></span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>目前住院名單</h2>
+      <span class="count" id="patientCount">0</span>
+    </div>
+    <input type="search" id="searchBox" placeholder="搜尋姓名⋯" autocomplete="off">
+    <ul class="patient-list" id="patientList"></ul>
+    <button class="btn ghost block" id="addPatientBtn">＋ 新增個案</button>
+  </aside>
+
+  <section class="detail" id="detail">
+    <p class="empty">請從左側選擇個案。</p>
+  </section>
+</main>
+
+<dialog id="modal">
+  <form method="dialog" id="modalForm">
+    <h3 id="modalTitle">編輯</h3>
+    <div id="modalBody"></div>
+    <footer class="modal-foot">
+      <button class="btn danger ghost" id="modalDelete" type="button" hidden>刪除</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" value="cancel" type="submit">取消</button>
+      <button class="btn primary" id="modalSave" type="button">儲存</button>
+    </footer>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
